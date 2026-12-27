@@ -1,0 +1,194 @@
+:root {
+  --bg: #0b0e14;
+  --panel: #151922;
+  --text: #f3f4f6;
+  --accent: #3b82f6;
+  --danger: #ef4444;
+  --warn: #f59e0b;
+  --safe: #10b981;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.camera-wrapper {
+  position: relative;
+  flex: 1;
+  background: #000;
+  overflow: hidden;
+}
+
+/* В отличие от фронтальной камеры, дорогу НЕ зеркалим! */
+video, canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.badge {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-weight: 700;
+  font-size: 15px;
+  z-index: 10;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+}
+
+.badge-init { background: #374151; }
+.badge-safe { background: var(--safe); color: #000; }
+.badge-warn { background: var(--warn); color: #000; }
+.badge-danger { background: var(--danger); color: #fff; animation: pulse 0.5s infinite; }
+
+.telemetry {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: monospace;
+  line-height: 1.4;
+}
+
+.controls {
+  background: var(--panel);
+  padding: 14px 16px;
+  border-top: 1px solid #262c3a;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toggles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #1e2430;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #2e3646;
+}
+
+.toggle-item input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.control-row-split {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.control-group.half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+select, input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+select {
+  background: #1e2430;
+  color: #fff;
+  border: 1px solid #2e3646;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.buttons-row {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:disabled { opacity: 0.4; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-dark { background: #262c3a; color: #fff; border: 1px solid #3f4856; }
+
+@keyframes pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.06); }
+}
+
+/* Цифровой спидометр в левом верхнем углу */
+.speedometer {
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  background: rgba(11, 14, 20, 0.78);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 10;
+  min-width: 68px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.speedometer span {
+  font-size: 26px;
+  font-weight: 800;
+  color: #38bdf8;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedometer small {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+}

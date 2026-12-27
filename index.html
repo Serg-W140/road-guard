@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RoadGuard ADAS</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="camera-wrapper">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      
+      <!-- Цифровой спидометр -->
+      <div class="speedometer">
+        <span id="speed-val">0</span>
+        <small>км/ч</small>
+      </div>
+
+      <div id="status-badge" class="badge badge-init">Загрузка дорожного ИИ...</div>
+      
+      <div class="telemetry">
+        <div id="fps-text">FPS: --</div>
+        <div id="obj-text">Объектов: 0</div>
+        <div id="lane-text">Полоса: Норма</div>
+        <div id="traffic-text">Пробка: Ожидание</div>
+      </div>
+    </div>
+
+
+    <div class="controls">
+      <div class="toggles-grid">
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-lane" checked>
+          <span>🛣️ Полоса</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-vehicles" checked>
+          <span>🚗 Авто / Люди</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-traffic" checked>
+          <span>🚦 Пробка (Старт)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-signs" checked>
+          <span>🛑 Знаки</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-sound" checked>
+          <span>🔔 Писки</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-voice" checked>
+          <span>🗣️ Голос</span>
+        </label>
+      </div>
+
+      <div class="control-row-split">
+        <div class="control-group half">
+          <label>Производительность:</label>
+          <select id="profile-select">
+            <option value="LITE">Эконом (8 FPS)</option>
+            <option value="MEDIUM" selected>Баланс (12 FPS)</option>
+            <option value="HIGH">Максимум (25 FPS)</option>
+          </select>
+        </div>
+
+        <div class="control-group half">
+          <label>Дистанция тревоги: <span id="dist-val">35</span>%</label>
+          <input type="range" id="dist-slider" min="20" max="60" step="5" value="35">
+        </div>
+      </div>
+
+      <div class="buttons-row">
+        <button id="start-btn" class="btn btn-primary" disabled>▶ Старт ADAS</button>
+        <button id="save-clip-btn" class="btn btn-dark" disabled>💾 Клип (30с)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(console.error);
+    }
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
