@@ -296,14 +296,14 @@ async function loop() {
   requestAnimationFrame(loop);
 }
 
-function stopDvrBuffer() {
-  if (state.recorder && state.recorder.state !== "inactive") {
-    state.recorder.stop();
-  }
-  state.recorder = null;
-  state.videoChunks = [];
-  ui.saveClipBtn.disabled = true;
-}
+// function stopDvrBuffer() {
+//   if (state.recorder && state.recorder.state !== "inactive") {
+//     state.recorder.stop();
+//   }
+//   state.recorder = null;
+//   state.videoChunks = [];
+//   ui.saveClipBtn.disabled = true;
+// }
 
 // Включение / выключение регистратора прямо во время работы
 ui.chkDvr.onchange = () => {
