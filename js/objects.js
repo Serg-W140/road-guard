@@ -19,7 +19,8 @@ export class RoadObjectDetector {
         modelAssetPath: ADAS_URLS.MODEL,
         delegate: "GPU"
       },
-      scoreThreshold: 0.45,
+      scoreThreshold: 0.55,
+      maxResults: 5,
       runningMode: "VIDEO"
     });
   }

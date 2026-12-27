@@ -25,7 +25,8 @@ const ui = {
   distSlider: document.getElementById("dist-slider"),
   distVal: document.getElementById("dist-val"),
   startBtn: document.getElementById("start-btn"),
-  saveClipBtn: document.getElementById("save-clip-btn")
+  saveClipBtn: document.getElementById("save-clip-btn"),
+  chkDvr: document.getElementById("chk-dvr")
 };
 
 const state = {
@@ -96,8 +97,29 @@ function startDvrBuffer(stream) {
     };
     state.recorder.start(2000);
     ui.saveClipBtn.disabled = false;
-  } catch (err) {}
+  } catch (err) {
+     console.warn("DVR не поддерживается:", err);
+  }
 }
+
+function stopDvrBuffer() {
+  if (state.recorder && state.recorder.state !== "inactive") {
+    state.recorder.stop();
+  }
+  state.recorder = null;
+  state.videoChunks = [];
+  ui.saveClipBtn.disabled = true;
+}
+
+// Переключение тумблера "Регистратор" прямо во время работы
+ui.chkDvr.onchange = () => {
+  if (!state.isRunning || !state.stream) return;
+  if (ui.chkDvr.checked) {
+    startDvrBuffer(state.stream);
+  } else {
+    stopDvrBuffer();
+  }
+};
 
 ui.saveClipBtn.onclick = () => {
   if (state.videoChunks.length === 0) return;
@@ -110,13 +132,19 @@ ui.saveClipBtn.onclick = () => {
   URL.revokeObjectURL(url);
 };
 
-// --- СТАРТ / СТОП ---
+// --- ГЛАВНАЯ КНОПКА СТАРТ / СТОП ---
 ui.startBtn.onclick = async () => {
+  // Если система уже работает — останавливаем всё
   if (state.isRunning) {
     state.isRunning = false;
     stopGpsTracker();
-    if (state.recorder && state.recorder.state !== "inactive") state.recorder.stop();
-    if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+    stopDvrBuffer();
+
+    if (state.stream) {
+      state.stream.getTracks().forEach((t) => t.stop());
+      state.stream = null;
+    }
+
     ui.ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
     ui.startBtn.textContent = "▶ Старт ADAS";
     ui.startBtn.classList.replace("btn-danger", "btn-primary");
@@ -125,6 +153,7 @@ ui.startBtn.onclick = async () => {
     return;
   }
 
+  // Если на паузе — запускаем
   await adasAudio.unlock();
   if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {});
   startGpsTracker();
@@ -141,11 +170,17 @@ ui.startBtn.onclick = async () => {
 
   state.stream = stream;
   ui.video.srcObject = stream;
+
   ui.video.onloadeddata = () => {
     state.isRunning = true;
     ui.startBtn.textContent = "⏸ Стоп";
     ui.startBtn.classList.replace("btn-primary", "btn-danger");
-    startDvrBuffer(stream);
+
+    // Запускаем запись видео только если включен тумблер DVR
+    if (ui.chkDvr.checked) {
+      startDvrBuffer(stream);
+    }
+
     loop();
   };
 };
@@ -260,6 +295,26 @@ async function loop() {
 
   requestAnimationFrame(loop);
 }
+
+function stopDvrBuffer() {
+  if (state.recorder && state.recorder.state !== "inactive") {
+    state.recorder.stop();
+  }
+  state.recorder = null;
+  state.videoChunks = [];
+  ui.saveClipBtn.disabled = true;
+}
+
+// Включение / выключение регистратора прямо во время работы
+ui.chkDvr.onchange = () => {
+  if (!state.isRunning || !state.stream) return;
+  if (ui.chkDvr.checked) {
+    startDvrBuffer(state.stream);
+  } else {
+    stopDvrBuffer();
+  }
+};
+
 
 // --- ИНИЦИАЛИЗАЦИЯ ВСЕХ ДВИЖКОВ ИИ ---
 (async function init() {

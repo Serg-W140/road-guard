@@ -69,7 +69,7 @@ export class SpeedSignReader {
   }
 
   async scan(video, ctx, now) {
-    if (!this.worker || this.isBusy || now - this.lastScanTime < 1200) return this.currentLimit;
+    if (!this.worker || this.isBusy || now - this.lastScanTime < 2500) return this.currentLimit;
 
     const region = this.findRedSignRegion(video);
     if (!region) return this.currentLimit;
