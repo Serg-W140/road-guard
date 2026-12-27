@@ -78,6 +78,16 @@ class AdasAudio {
   triggerSign(label, voiceOn) {
     this.speak(label, voiceOn, 6000);
   }
+
+  triggerSpeeding(limit, beepOn, voiceOn) {
+    const now = performance.now();
+    if (beepOn && now - this.lastBeepTime >= 2000) {
+        this.lastBeepTime = now;
+        this.playTone(950, "square", 0.2);
+    }
+    this.speak(`Превышение скорости! Ограничение ${limit}`, voiceOn, 6000);
+  }
+
 }
 
 export const adasAudio = new AdasAudio();

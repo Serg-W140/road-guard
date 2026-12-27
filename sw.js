@@ -17,7 +17,11 @@ const ASSETS = [
   "./vendor/wasm/vision_wasm_internal.js",
   "./vendor/wasm/vision_wasm_internal.wasm",
   "./vendor/wasm/vision_wasm_nosimd_internal.js",
-  "./vendor/wasm/vision_wasm_nosimd_internal.wasm"
+  "./vendor/wasm/vision_wasm_nosimd_internal.wasm",
+  "./vendor/tesseract.min.js",
+  "./vendor/worker.min.js",
+  "./vendor/tesseract-core.wasm.js",
+  "./vendor/eng.traineddata.gz"
 ];
 
 self.addEventListener("install", (event) => {

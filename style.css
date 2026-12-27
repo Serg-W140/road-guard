@@ -192,3 +192,42 @@ select {
   color: #94a3b8;
   font-weight: 600;
 }
+
+.hud-left {
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+
+/* Убери position: absolute, top и left из старого .speedometer, так как теперь их задает .hud-left */
+.speedometer {
+  background: rgba(11, 14, 20, 0.78);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 68px;
+}
+
+/* Реалистичный дорожный знак ограничения скорости */
+.speed-sign {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 6px solid #ef4444;
+  color: #000000;
+  font-size: 21px;
+  font-weight: 900;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}

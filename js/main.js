@@ -2,12 +2,14 @@ import { PROFILES, MIN_LANE_SPEED_KMH } from "./config.js";
 import { adasAudio } from "./audio.js";
 import { LaneDetector } from "./lane.js";
 import { RoadObjectDetector } from "./objects.js";
+import { SpeedSignReader } from "./speedSign.js";
 
 const ui = {
   video: document.getElementById("webcam"),
   canvas: document.getElementById("overlay"),
   ctx: document.getElementById("overlay").getContext("2d"),
   speedVal: document.getElementById("speed-val"),
+  speedLimitSign: document.getElementById("speed-limit-sign"),
   badge: document.getElementById("status-badge"),
   fpsText: document.getElementById("fps-text"),
   objText: document.getElementById("obj-text"),
@@ -32,26 +34,32 @@ const state = {
   lastTime: 0,
   recorder: null,
   videoChunks: [],
-  currentSpeedKmh: null, // null = GPS еще ищет спутники, число = точная скорость в км/ч
+  currentSpeedKmh: null,
   gpsWatchId: null
 };
 
 const laneDetector = new LaneDetector();
 const objectDetector = new RoadObjectDetector();
+const speedSignReader = new SpeedSignReader();
 
 ui.distSlider.oninput = (e) => {
   ui.distVal.textContent = e.target.value;
 };
 
-// Запуск GPS-спидометра
+// Сброс текущего знака ограничения скорости по нажатию на него на экране
+ui.speedLimitSign.onclick = () => {
+  speedSignReader.currentLimit = null;
+  ui.speedLimitSign.textContent = "--";
+  ui.speedLimitSign.classList.add("hidden");
+};
+
+// --- GPS-СПИДОМЕТР ---
 function startGpsTracker() {
   if (!("geolocation" in navigator)) return;
   state.gpsWatchId = navigator.geolocation.watchPosition(
     (pos) => {
-      // Браузер возвращает скорость в метрах в секунду (м/с) -> умножаем на 3.6 для км/ч
       if (pos.coords.speed !== null && !Number.isNaN(pos.coords.speed)) {
         const kmh = Math.round(pos.coords.speed * 3.6);
-        // Отсекаем мелкий дрейф GPS на месте (< 3 км/ч считаем за 0)
         state.currentSpeedKmh = kmh < 3 ? 0 : kmh;
         ui.speedVal.textContent = state.currentSpeedKmh;
       }
@@ -74,6 +82,7 @@ function stopGpsTracker() {
   ui.speedVal.textContent = "0";
 }
 
+// --- ВИДЕОРЕГИСТРАТОР (DVR-БУФЕР НА 30 СЕК) ---
 function startDvrBuffer(stream) {
   if (!window.MediaRecorder) return;
   try {
@@ -101,12 +110,14 @@ ui.saveClipBtn.onclick = () => {
   URL.revokeObjectURL(url);
 };
 
+// --- СТАРТ / СТОП ---
 ui.startBtn.onclick = async () => {
   if (state.isRunning) {
     state.isRunning = false;
     stopGpsTracker();
     if (state.recorder && state.recorder.state !== "inactive") state.recorder.stop();
     if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+    ui.ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
     ui.startBtn.textContent = "▶ Старт ADAS";
     ui.startBtn.classList.replace("btn-danger", "btn-primary");
     ui.badge.textContent = "⏸ На паузе";
@@ -139,7 +150,8 @@ ui.startBtn.onclick = async () => {
   };
 };
 
-function loop() {
+// --- ГЛАВНЫЙ ЦИКЛ ADAS ---
+async function loop() {
   if (!state.isRunning) return;
 
   const now = performance.now();
@@ -156,16 +168,15 @@ function loop() {
 
     let laneStatus = { detected: false, departure: false };
     let objStatus = { count: 0, collisionDanger: false, personDanger: false, detectedSign: null, trafficState: "OFF" };
+    let signLimit = null;
 
-    // 1. Контроль полосы (работает только если скорость >= порога ИЛИ если GPS еще не поймал спутники)
+    // 1. Контроль полосы и калибровочный прицел
     const speedAllowsLane = state.currentSpeedKmh === null || state.currentSpeedKmh >= MIN_LANE_SPEED_KMH;
 
-   if (!ui.chkLane.checked) {
+    if (!ui.chkLane.checked) {
       ui.laneText.textContent = "Полоса: Выкл";
     } else {
-      // Рисуем калибровочную сетку всегда, когда модуль полосы включен
       laneDetector.drawCalibrationGrid(ui.ctx, ui.canvas.width, ui.canvas.height);
-
       if (!speedAllowsLane) {
         ui.laneText.textContent = `Полоса: Ожид. (<${MIN_LANE_SPEED_KMH} км/ч)`;
       } else {
@@ -176,7 +187,7 @@ function loop() {
       }
     }
 
-    // 2. Объекты и пробка (работают на любой скорости, включая 0 км/ч!)
+    // 2. Детекция машин, пешеходов, светофоров и пробки
     if (ui.chkVehicles.checked || ui.chkSigns.checked || ui.chkTraffic.checked) {
       const detections = objectDetector.detect(ui.video, now);
       objStatus = objectDetector.drawAndEvaluate(
@@ -197,6 +208,17 @@ function loop() {
       ui.objText.textContent = "Объекты: Выкл";
     }
 
+    // 3. Чтение знаков ограничения скорости (OCR) и проверка превышения
+    if (ui.chkSigns.checked) {
+      signLimit = await speedSignReader.scan(ui.video, ui.ctx, now);
+      if (signLimit) {
+        ui.speedLimitSign.textContent = signLimit;
+        ui.speedLimitSign.classList.remove("hidden");
+      }
+    } else {
+      ui.speedLimitSign.classList.add("hidden");
+    }
+
     const tMap = {
       OFF: "Пробка: Выкл",
       NONE: "Пробка: Свободно",
@@ -206,14 +228,19 @@ function loop() {
     };
     ui.trafficText.textContent = tMap[objStatus.trafficState] || "Пробка: --";
 
-    // 3. Звук и голос
+    // 4. Приоритеты оповещений (Столкновение -> Превышение -> Полоса -> Пробка -> Знаки)
     const beepOn = ui.chkSound.checked;
     const voiceOn = ui.chkVoice.checked;
+    const isSpeeding = ui.chkSigns.checked && signLimit && state.currentSpeedKmh !== null && state.currentSpeedKmh > (signLimit + 5);
 
     if (objStatus.collisionDanger) {
       ui.badge.textContent = objStatus.personDanger ? "🚨 ВНИМАНИЕ! ПЕШЕХОД!" : "🚨 ОПАСНОЕ СБЛИЖЕНИЕ!";
       ui.badge.className = "badge badge-danger";
       adasAudio.triggerCollision(beepOn, voiceOn, objStatus.personDanger);
+    } else if (isSpeeding) {
+      ui.badge.textContent = `🚨 ПРЕВЫШЕНИЕ! ЛИМИТ ${signLimit}`;
+      ui.badge.className = "badge badge-danger";
+      adasAudio.triggerSpeeding(signLimit, beepOn, voiceOn);
     } else if (laneStatus.departure) {
       ui.badge.textContent = "⚠️ СМЕЩЕНИЕ С ПОЛОСЫ!";
       ui.badge.className = "badge badge-warn";
@@ -234,8 +261,12 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+// --- ИНИЦИАЛИЗАЦИЯ ВСЕХ ДВИЖКОВ ИИ ---
 (async function init() {
-  await objectDetector.init();
+  await Promise.all([
+    objectDetector.init(),
+    speedSignReader.init()
+  ]);
   ui.badge.textContent = "Готов к поездке";
   ui.startBtn.disabled = false;
 })();
