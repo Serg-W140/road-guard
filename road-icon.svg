@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Темный фон со скругленными углами -->
+  <rect width="512" height="512" rx="112" fill="#0b0e14"/>
+  
+  <!-- Внешнее кольцо радара -->
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#1e293b" stroke-width="16"/>
+
+  <!-- Перспектива асфальтовой дороги -->
+  <polygon points="104,430 198,210 314,210 408,430" fill="#1e293b"/>
+
+  <!-- Боковые линии разметки (зеленые — полоса под контролем) -->
+  <line x1="116" y1="430" x2="204" y2="210" stroke="#10b981" stroke-width="14" stroke-linecap="round"/>
+  <line x1="396" y1="430" x2="308" y2="210" stroke="#10b981" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Центральная прерывистая разметка -->
+  <line x1="256" y1="415" x2="256" y2="355" stroke="#f8fafc" stroke-width="14" stroke-linecap="round"/>
+  <line x1="256" y1="315" x2="256" y2="270" stroke="#f8fafc" stroke-width="11" stroke-linecap="round"/>
+  <line x1="256" y1="240" x2="256" y2="215" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Дорожный знак ограничения/контроля справа сверху -->
+  <circle cx="346" cy="166" r="76" fill="#ffffff" stroke="#ef4444" stroke-width="20"/>
+  <!-- Схематичный силуэт автомобиля или восклицательный знак внутри -->
+  <rect x="338" y="128" width="16" height="46" rx="8" fill="#0b0e14"/>
+  <circle cx="346" cy="194" r="10" fill="#0b0e14"/>
+</svg>
