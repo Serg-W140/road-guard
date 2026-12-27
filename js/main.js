@@ -26,7 +26,9 @@ const ui = {
   distVal: document.getElementById("dist-val"),
   startBtn: document.getElementById("start-btn"),
   saveClipBtn: document.getElementById("save-clip-btn"),
-  chkDvr: document.getElementById("chk-dvr")
+  chkDvr: document.getElementById("chk-dvr"),
+  cameraWrapper: document.querySelector(".camera-wrapper"),
+  chkVideo: document.getElementById("chk-video"),
 };
 
 const state = {
@@ -53,6 +55,11 @@ ui.speedLimitSign.onclick = () => {
   ui.speedLimitSign.textContent = "--";
   ui.speedLimitSign.classList.add("hidden");
 };
+
+ui.chkVideo.onchange = () => {
+  ui.cameraWrapper.classList.toggle("video-hidden", !ui.chkVideo.checked);
+};
+
 
 // --- GPS-СПИДОМЕТР ---
 function startGpsTracker() {
@@ -197,9 +204,13 @@ async function loop() {
     state.lastTime = now;
     ui.fpsText.textContent = `FPS: ${fps}`;
 
-    ui.canvas.width = ui.video.videoWidth;
-    ui.canvas.height = ui.video.videoHeight;
-    ui.ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
+    const showGraphics = ui.chkVideo.checked;
+    if (showGraphics) {
+      ui.canvas.width = ui.video.videoWidth;
+      ui.canvas.height = ui.video.videoHeight;
+      ui.ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
+    }
+
 
     let laneStatus = { detected: false, departure: false };
     let objStatus = { count: 0, collisionDanger: false, personDanger: false, detectedSign: null, trafficState: "OFF" };

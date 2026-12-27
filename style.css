@@ -163,21 +163,6 @@ select {
 }
 
 /* Цифровой спидометр в левом верхнем углу */
-.speedometer {
-  position: absolute;
-  top: 64px;
-  left: 14px;
-  background: rgba(11, 14, 20, 0.78);
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 6px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 10;
-  min-width: 68px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-}
 
 .speedometer span {
   font-size: 26px;
@@ -230,4 +215,46 @@ select {
   justify-content: center;
   align-items: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Прячем видео и канвас отрисовки, но оставляем поток активным для ИИ */
+.camera-wrapper.video-hidden video,
+.camera-wrapper.video-hidden canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Режим крупной приборной панели (HUD), когда видео отключено */
+.camera-wrapper.video-hidden .hud-left {
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  flex-direction: row; /* Ставим спидометр и знак рядом по горизонтали */
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  gap: 24px;
+}
+
+.camera-wrapper.video-hidden .speedometer {
+  padding: 16px 28px;
+  border-radius: 20px;
+  border: 2px solid #38bdf8;
+  background: rgba(15, 23, 42, 0.9);
+  min-width: 140px;
+}
+
+.camera-wrapper.video-hidden .speedometer span {
+  font-size: 64px; /* Огромные цифры скорости */
+}
+
+.camera-wrapper.video-hidden .speedometer small {
+  font-size: 16px;
+}
+
+.camera-wrapper.video-hidden .speed-sign {
+  width: 108px;
+  height: 108px;
+  border-width: 10px;
+  font-size: 40px; /* Крупный знак ограничения скорости */
 }
