@@ -12,6 +12,7 @@ const ASSETS = [
   "./js/lane.js",
   "./js/objects.js",
   "./js/main.js",
+  "./js/obd.js",
   "./vendor/vision_bundle.mjs",
   "./vendor/efficientdet_lite0.tflite",
   "./vendor/wasm/vision_wasm_internal.js",
@@ -21,7 +22,7 @@ const ASSETS = [
   "./vendor/tesseract.min.js",
   "./vendor/worker.min.js",
   "./vendor/tesseract-core.wasm.js",
-  "./vendor/eng.traineddata.gz"
+  "./vendor/eng.traineddata.gz",
 ];
 
 self.addEventListener("install", (event) => {

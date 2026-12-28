@@ -302,3 +302,34 @@ select {
 .collapsible-body.collapsed {
   display: none;
 }
+
+/* Цветовые акценты для виджетов OBD-II */
+.speedometer.obd-box {
+  border-color: #10b981;
+}
+.speedometer.obd-box span {
+  color: #10b981; /* Зелёные цифры скорости с колёс */
+}
+
+.speedometer.fuel-box {
+  border-color: #f59e0b;
+}
+.speedometer.fuel-box span {
+  color: #f59e0b; /* Янтарные цифры расхода топлива */
+}
+
+/* Адаптация крупного HUD-режима (без видео), если включены сразу 3-4 значка */
+.camera-wrapper.video-hidden .hud-left {
+  flex-wrap: wrap;
+  max-width: 94vw;
+  gap: 12px;
+}
+
+.camera-wrapper.video-hidden .speedometer {
+  padding: 12px 18px;
+  min-width: 110px;
+}
+
+.camera-wrapper.video-hidden .speedometer span {
+  font-size: 46px;
+}

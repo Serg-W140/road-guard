@@ -1,4 +1,6 @@
-const VALID_LIMITS = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130];
+const VALID_LIMITS = [
+  5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130
+];
 
 export class SpeedSignReader {
   constructor() {
@@ -18,13 +20,12 @@ export class SpeedSignReader {
       langPath: "./vendor",
       cacheMethod: "none"
     });
-    // Разрешаем распознавать только цифры — это ускоряет работу в 5 раз!
     await this.worker.setParameters({
       tessedit_char_whitelist: "0123456789"
     });
   }
 
-  // Ищем область с красной окантовкой знака в правой и верхней части кадра
+  // Поиск компактного красного пятна (знака) методом кластеризации по сетке
   findRedSignRegion(video) {
     const w = 160;
     const h = 120;
@@ -33,48 +34,89 @@ export class SpeedSignReader {
     this.offCtx.drawImage(video, 0, 0, w, h);
 
     const data = this.offCtx.getImageData(0, 0, w, h).data;
-    let minX = w, minY = h, maxX = 0, maxY = 0, redPixels = 0;
+    const visited = new Uint8Array(w * h);
 
-    // Сканируем верхнюю половину кадра (где висят знаки)
-    for (let y = 5; y < h * 0.65; y++) {
-      for (let x = w * 0.35; x < w - 5; x++) {
-        const i = (y * w + x) * 4;
-        const r = data[i], g = data[i + 1], b = data[i + 2];
+    const isRed = (x, y) => {
+      const i = (y * w + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      // Адаптивный красный: работает и в пасмурную погоду, и на солнце
+      return r > 95 && r > g * 1.45 && r > b * 1.45;
+    };
 
-        // Ярко-красный цвет каймы знака
-        if (r > 150 && g < 75 && b < 75 && r > g * 2) {
-          redPixels++;
-          if (x < minX) minX = x;
-          if (y < minY) minY = y;
-          if (x > maxX) maxX = x;
-          if (y > maxY) maxY = y;
+    let bestCandidate = null;
+    let bestScore = 0;
+
+    // Сканируем верхние 70% кадра (где стоят знаки на столбах и растяжках)
+    const maxY = Math.floor(h * 0.70);
+    for (let y = 4; y < maxY; y += 2) {
+      for (let x = 15; x < w - 4; x += 2) {
+        const idx = y * w + x;
+        if (visited[idx] || !isRed(x, y)) continue;
+
+        // Находим границы конкретного связанного красного пятна (BFS)
+        let minX = x, maxX = x, minY = y, maxYBox = y, count = 0;
+        const queue = [[x, y]];
+        visited[idx] = 1;
+
+        while (queue.length > 0) {
+          const [cx, cy] = queue.pop();
+          count++;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxYBox) maxYBox = cy;
+
+          // Проверяем соседей с шагом 2 пикселя для высокой скорости
+          for (let dy = -2; dy <= 2; dy += 2) {
+            for (let dx = -2; dx <= 2; dx += 2) {
+              const nx = cx + dx, ny = cy + dy;
+              if (nx >= 0 && nx < w && ny >= 0 && ny < maxY) {
+                const nIdx = ny * w + nx;
+                if (!visited[nIdx] && isRed(nx, ny)) {
+                  visited[nIdx] = 1;
+                  queue.push([nx, ny]);
+                }
+              }
+            }
+          }
+        }
+
+        const boxW = maxX - minX + 2;
+        const boxH = maxYBox - minY + 2;
+        const aspect = boxW / boxH;
+
+        // Знак должен быть примерно квадратным (соотношение сторон от 0.65 до 1.45) и не слишком мелким
+        if (count >= 6 && boxW >= 8 && boxH >= 8 && boxW <= 65 && aspect > 0.65 && aspect < 1.45) {
+          // Предпочтение отдаём знакам в правой части дороги (обочина) и покрупнее
+          const rightSideBonus = minX > w * 0.5 ? 1.5 : 1.0;
+          const score = count * rightSideBonus;
+          if (score > bestScore) {
+            bestScore = score;
+            bestCandidate = { minX, minY, boxW, boxH };
+          }
         }
       }
     }
 
-    const boxW = maxX - minX;
-    const boxH = maxY - minY;
-    // Проверяем, что пятно похоже на круг/квадрат разумного размера
-    if (redPixels > 18 && boxW > 10 && boxH > 10 && Math.abs(boxW - boxH) < 15) {
-      const scaleX = video.videoWidth / w;
-      const scaleY = video.videoHeight / h;
-      return {
-        x: minX * scaleX,
-        y: minY * scaleY,
-        w: boxW * scaleX,
-        h: boxH * scaleY
-      };
-    }
-    return null;
+    if (!bestCandidate) return null;
+
+    const scaleX = video.videoWidth / w;
+    const scaleY = video.videoHeight / h;
+    return {
+      x: bestCandidate.minX * scaleX,
+      y: bestCandidate.minY * scaleY,
+      w: bestCandidate.boxW * scaleX,
+      h: bestCandidate.boxH * scaleY
+    };
   }
 
   async scan(video, ctx, now) {
-    if (!this.worker || this.isBusy || now - this.lastScanTime < 2500) return this.currentLimit;
+    if (!this.worker || this.isBusy || now - this.lastScanTime < 1500) return this.currentLimit;
 
     const region = this.findRedSignRegion(video);
     if (!region) return this.currentLimit;
 
-    // Рисуем рамку вокруг найденного красного знака
+    // Подсвечиваем найденный кандидат красной рамкой, чтобы ты видел, что камера его зацепила
     ctx.strokeStyle = "#ef4444";
     ctx.lineWidth = 3;
     ctx.strokeRect(region.x, region.y, region.w, region.h);
@@ -83,20 +125,20 @@ export class SpeedSignReader {
     this.lastScanTime = now;
 
     try {
-      // Вырезаем внутреннюю часть знака (без красной каймы, чтобы она не мешала OCR)
-      const padX = region.w * 0.18;
-      const padY = region.h * 0.18;
+      // Вырезаем центр знака (отступаем 20% от краёв, чтобы убрать красную кайму)
+      const padX = region.w * 0.20;
+      const padY = region.h * 0.20;
       const cropCanvas = document.createElement("canvas");
-      cropCanvas.width = 100;
-      cropCanvas.height = 100;
+      cropCanvas.width = 120;
+      cropCanvas.height = 120;
       const cropCtx = cropCanvas.getContext("2d");
 
-      // Повышаем контраст для четкого чтения цифр
-      cropCtx.filter = "grayscale(100%) contrast(200%)";
+      // Чёрно-белый высококонтрастный фильтр для чёткого выделения чёрных цифр на белом фоне
+      cropCtx.filter = "grayscale(100%) contrast(250%) brightness(110%)";
       cropCtx.drawImage(
         video,
         region.x + padX, region.y + padY, region.w - padX * 2, region.h - padY * 2,
-        0, 0, 100, 100
+        0, 0, 120, 120
       );
 
       const { data: { text } } = await this.worker.recognize(cropCanvas);
@@ -106,7 +148,6 @@ export class SpeedSignReader {
         this.currentLimit = parsed;
       }
     } catch (e) {
-      // Игнорируем ошибки единичного кадра
     } finally {
       this.isBusy = false;
     }

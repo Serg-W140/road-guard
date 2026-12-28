@@ -4,6 +4,9 @@ import { adasAudio } from "./audio.js";
 import { LaneDetector } from "./lane.js";
 import { RoadObjectDetector } from "./objects.js";
 import { SpeedSignReader } from "./speedSign.js";
+import { ObdClient } from "./obd.js";
+const obdClient = new ObdClient();
+
 
 const ui = {
   video: document.getElementById("webcam"),
@@ -35,6 +38,13 @@ const ui = {
   chkGpsLock: document.getElementById("chk-gps-lock"),
   minSpeedSlider: document.getElementById("min-speed-slider"),
   minSpeedVal: document.getElementById("min-speed-val"),
+  obdBtn: document.getElementById("obd-btn"),
+  chkObdHud: document.getElementById("chk-obd-hud"),
+  obdSpeedBox: document.getElementById("obd-speed-box"),
+  obdSpeedVal: document.getElementById("obd-speed-val"),
+  obdFuelBox: document.getElementById("obd-fuel-box"),
+  obdFuelVal: document.getElementById("obd-fuel-val"),
+  obdFuelUnit: document.getElementById("obd-fuel-unit"),
 };
 
 const state = {
@@ -98,6 +108,34 @@ function restoreSavedUI() {
     ui.toggleSettingsBtn.textContent = "🔼 Настройки";
   }
 }
+
+function updateObdBoxesVisibility() {
+  const show = obdClient.isConnected && ui.chkObdHud.checked;
+  ui.obdSpeedBox.classList.toggle("hidden", !show);
+  ui.obdFuelBox.classList.toggle("hidden", !show);
+}
+
+ui.chkObdHud.addEventListener("change", () => {
+  updateObdBoxesVisibility();
+  saveCurrentUI();
+});
+
+ui.obdBtn.onclick = async () => {
+  if (obdClient.isConnected) {
+    obdClient.disconnect();
+    return;
+  }
+  try {
+    ui.obdBtn.textContent = "⏳ Поиск...";
+    await obdClient.connect((connected) => {
+      ui.obdBtn.textContent = connected ? "✅ OBD ОК" : "🔌 OBD-II";
+      updateObdBoxesVisibility();
+    });
+  } catch (err) {
+    alert("Ошибка OBD: " + err.message);
+    ui.obdBtn.textContent = "🔌 OBD-II";
+  }
+};
 
 // Вешаем автосохранение на все элементы управления
 function bindSettingsAutoSave() {
@@ -305,6 +343,7 @@ async function loop() {
     state.lastTime = now;
     ui.fpsText.textContent = `FPS: ${fps}`;
 
+    // Очищаем канвас только если включено отображение видео
     const showGraphics = ui.chkVideo.checked;
     if (showGraphics) {
       ui.canvas.width = ui.video.videoWidth;
@@ -312,37 +351,31 @@ async function loop() {
       ui.ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
     }
 
+    // 1. Обновляем виджеты OBD-II и определяем главную скорость для логики ADAS
+    if (obdClient.isConnected) {
+      ui.obdSpeedVal.textContent = obdClient.speedKmh !== null ? obdClient.speedKmh : "--";
+      ui.obdFuelVal.textContent = obdClient.fuelRate !== null ? obdClient.fuelRate : "--";
+      ui.obdFuelUnit.textContent = obdClient.fuelUnit;
+    }
+
+    // Если OBD подключён — берём точную скорость с колёс, иначе используем GPS
+    const effectiveSpeed = (obdClient.isConnected && obdClient.speedKmh !== null)
+      ? obdClient.speedKmh
+      : state.currentSpeedKmh;
 
     let laneStatus = { detected: false, departure: false };
     let objStatus = { count: 0, collisionDanger: false, personDanger: false, detectedSign: null, trafficState: "OFF" };
     let signLimit = null;
 
-    // 1. Контроль полосы и калибровочный прицел
-    // const speedAllowsLane = state.currentSpeedKmh === null || state.currentSpeedKmh >= MIN_LANE_SPEED_KMH;
-
-    // if (!ui.chkLane.checked) {
-    //   ui.laneText.textContent = "Полоса: Выкл";
-    // } else {
-    //   laneDetector.drawCalibrationGrid(ui.ctx, ui.canvas.width, ui.canvas.height);
-    //   if (!speedAllowsLane) {
-    //     ui.laneText.textContent = `Полоса: Ожид. (<${MIN_LANE_SPEED_KMH} км/ч)`;
-    //   } else {
-    //     laneStatus = laneDetector.detect(ui.video, ui.ctx, ui.canvas.width, ui.canvas.height);
-    //     ui.laneText.textContent = laneStatus.departure
-    //       ? "Полоса: ⚠️ УХОД!"
-    //       : laneStatus.detected ? "Полоса: ✅ ОК" : "Полоса: Поиск...";
-    //   }
-    // }
-
+    // 2. Контроль полосы и калибровочный прицел
     const minLaneSpeed = parseInt(ui.minSpeedSlider.value, 10);
     const useGpsLock = ui.chkGpsLock.checked;
-    // Полоса работает, если: 1) привязка к GPS выключена, ИЛИ 2) спутники не пойманы, ИЛИ 3) скорость >= порога
-    const speedAllowsLane = !useGpsLock || state.currentSpeedKmh === null || state.currentSpeedKmh >= minLaneSpeed;
+    const speedAllowsLane = !useGpsLock || effectiveSpeed === null || effectiveSpeed >= minLaneSpeed;
 
     if (!ui.chkLane.checked) {
       ui.laneText.textContent = "Полоса: Выкл";
     } else {
-      if (ui.chkVideo.checked) {
+      if (showGraphics) {
         laneDetector.drawCalibrationGrid(ui.ctx, ui.canvas.width, ui.canvas.height);
       }
       if (!speedAllowsLane) {
@@ -355,7 +388,7 @@ async function loop() {
       }
     }
 
-    // 2. Детекция машин, пешеходов, светофоров и пробки
+    // 3. Детекция машин, пешеходов, светофоров и пробки
     if (ui.chkVehicles.checked || ui.chkSigns.checked || ui.chkTraffic.checked) {
       const detections = objectDetector.detect(ui.video, now);
       objStatus = objectDetector.drawAndEvaluate(
@@ -376,7 +409,7 @@ async function loop() {
       ui.objText.textContent = "Объекты: Выкл";
     }
 
-    // 3. Чтение знаков ограничения скорости (OCR) и проверка превышения
+    // 4. Чтение знаков ограничения скорости (OCR)
     if (ui.chkSigns.checked) {
       signLimit = await speedSignReader.scan(ui.video, ui.ctx, now);
       if (signLimit) {
@@ -396,10 +429,10 @@ async function loop() {
     };
     ui.trafficText.textContent = tMap[objStatus.trafficState] || "Пробка: --";
 
-    // 4. Приоритеты оповещений (Столкновение -> Превышение -> Полоса -> Пробка -> Знаки)
+    // 5. Приоритеты звуковых и голосовых оповещений
     const beepOn = ui.chkSound.checked;
     const voiceOn = ui.chkVoice.checked;
-    const isSpeeding = ui.chkSigns.checked && signLimit && state.currentSpeedKmh !== null && state.currentSpeedKmh > (signLimit + 5);
+    const isSpeeding = ui.chkSigns.checked && signLimit && effectiveSpeed !== null && effectiveSpeed > (signLimit + 5);
 
     if (objStatus.collisionDanger) {
       ui.badge.textContent = objStatus.personDanger ? "🚨 ВНИМАНИЕ! ПЕШЕХОД!" : "🚨 ОПАСНОЕ СБЛИЖЕНИЕ!";
@@ -428,6 +461,7 @@ async function loop() {
 
   requestAnimationFrame(loop);
 }
+
 
 // function stopDvrBuffer() {
 //   if (state.recorder && state.recorder.state !== "inactive") {

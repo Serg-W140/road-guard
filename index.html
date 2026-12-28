@@ -15,13 +15,29 @@
       <canvas id="overlay"></canvas>
       
        <!-- Цифровой спидометр + текущий дорожный знак -->
-      <div class="hud-left">
-        <div class="speedometer">
-          <span id="speed-val">0</span>
-          <small>км/ч</small>
-        </div>
-        <div id="speed-limit-sign" class="speed-sign hidden">--</div>
-      </div>
+         <div class="hud-left">
+     <!-- GPS спидометр -->
+     <div class="speedometer" id="gps-speed-box">
+       <span id="speed-val">0</span>
+       <small>GPS км/ч</small>
+     </div>
+
+     <!-- Отдельный значок скорости по OBD -->
+     <div class="speedometer obd-box hidden" id="obd-speed-box">
+       <span id="obd-speed-val">--</span>
+       <small>OBD км/ч</small>
+     </div>
+
+     <!-- Отдельный значок расхода топлива по OBD -->
+     <div class="speedometer fuel-box hidden" id="obd-fuel-box">
+       <span id="obd-fuel-val">--</span>
+       <small id="obd-fuel-unit">л/100</small>
+     </div>
+
+     <!-- Знак ограничения скорости -->
+     <div id="speed-limit-sign" class="speed-sign hidden">--</div>
+   </div>
+
 
       <div id="status-badge" class="badge badge-init">Загрузка дорожного ИИ...</div>
       
@@ -79,6 +95,10 @@
             <input type="checkbox" id="chk-video" checked>
             <span>👁️ Видео экрана</span>
           </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-obd-hud" checked>
+            <span>📊 Значки OBD</span>
+          </label>
         </div>
 
         <div class="control-row-split">
@@ -107,6 +127,7 @@
       <!-- Нижние кнопки остаются на экране всегда -->
       <div class="buttons-row">
         <button id="start-btn" class="btn btn-primary" disabled>▶ Старт ADAS</button>
+        <button id="obd-btn" class="btn btn-dark">🔌 OBD-II</button>
         <button id="save-clip-btn" class="btn btn-dark" disabled>💾 Клип (30с)</button>
       </div>
     </div>
