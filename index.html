@@ -34,58 +34,77 @@
     </div>
 
 
-    <div class="controls">
-      <div class="toggles-grid">
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-lane" checked>
-          <span>🛣️ Полоса</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-vehicles" checked>
-          <span>🚗 Авто / Люди</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-traffic" checked>
-          <span>🚦 Пробка (Старт)</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-signs" checked>
-          <span>🛑 Знаки</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-sound" checked>
-          <span>🔔 Писки</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-voice" checked>
-          <span>🗣️ Голос</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-dvr">
-          <span>🎥 Регистратор (30с)</span>
-        </label>
-        <label class="toggle-item">
-          <input type="checkbox" id="chk-video" checked>
-          <span>👁️ Видео на экране</span>
+        <div class="controls" id="controls-panel">
+      <!-- Шапка панели с кнопкой сворачивания -->
+      <div class="controls-header">
+        <button id="toggle-settings-btn" class="btn-mini">🔽 Свернуть настройки</button>
+        <label class="inline-check">
+          <input type="checkbox" id="chk-gps-lock" checked>
+          <span>🛰️ Полоса только по скорости</span>
         </label>
       </div>
 
-      <div class="control-row-split">
-        <div class="control-group half">
-          <label>Производительность:</label>
-          <select id="profile-select">
-            <option value="LITE">Эконом (8 FPS)</option>
-            <option value="MEDIUM" selected>Баланс (12 FPS)</option>
-            <option value="HIGH">Максимум (25 FPS)</option>
-          </select>
+      <!-- Сворачиваемая часть с тумблерами и ползунками -->
+      <div id="collapsible-settings" class="collapsible-body">
+        <div class="toggles-grid">
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-lane" checked>
+            <span>🛣️ Полоса</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-vehicles" checked>
+            <span>🚗 Авто / Люди</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-traffic" checked>
+            <span>🚦 Пробка (Старт)</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-signs" checked>
+            <span>🛑 Знаки</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-sound" checked>
+            <span>🔔 Писки</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-voice" checked>
+            <span>🗣️ Голос</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-dvr">
+            <span>🎥 Регистратор</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-video" checked>
+            <span>👁️ Видео экрана</span>
+          </label>
         </div>
 
-        <div class="control-group half">
-          <label>Дистанция тревоги: <span id="dist-val">35</span>%</label>
-          <input type="range" id="dist-slider" min="20" max="60" step="5" value="35">
+        <div class="control-row-split">
+          <div class="control-group half">
+            <label>Мин. скорость полосы: <span id="min-speed-val">35</span> км/ч</label>
+            <input type="range" id="min-speed-slider" min="0" max="80" step="5" value="35">
+          </div>
+
+          <div class="control-group half">
+            <label>Дистанция тревоги: <span id="dist-val">35</span>%</label>
+            <input type="range" id="dist-slider" min="20" max="60" step="5" value="35">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Режим производительности:
+            <select id="profile-select">
+              <option value="LITE">Эконом (8 FPS)</option>
+              <option value="MEDIUM" selected>Баланс (12 FPS)</option>
+              <option value="HIGH">Максимум (25 FPS)</option>
+            </select>
+          </label>
         </div>
       </div>
 
+      <!-- Нижние кнопки остаются на экране всегда -->
       <div class="buttons-row">
         <button id="start-btn" class="btn btn-primary" disabled>▶ Старт ADAS</button>
         <button id="save-clip-btn" class="btn btn-dark" disabled>💾 Клип (30с)</button>

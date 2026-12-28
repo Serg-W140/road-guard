@@ -1,4 +1,5 @@
-import { PROFILES, MIN_LANE_SPEED_KMH } from "./config.js";
+import { PROFILES, loadAdasSettings, saveAdasSettings } from "./config.js";
+
 import { adasAudio } from "./audio.js";
 import { LaneDetector } from "./lane.js";
 import { RoadObjectDetector } from "./objects.js";
@@ -29,6 +30,11 @@ const ui = {
   chkDvr: document.getElementById("chk-dvr"),
   cameraWrapper: document.querySelector(".camera-wrapper"),
   chkVideo: document.getElementById("chk-video"),
+  toggleSettingsBtn: document.getElementById("toggle-settings-btn"),
+  collapsibleSettings: document.getElementById("collapsible-settings"),
+  chkGpsLock: document.getElementById("chk-gps-lock"),
+  minSpeedSlider: document.getElementById("min-speed-slider"),
+  minSpeedVal: document.getElementById("min-speed-val"),
 };
 
 const state = {
@@ -39,6 +45,101 @@ const state = {
   videoChunks: [],
   currentSpeedKmh: null,
   gpsWatchId: null
+};
+
+function saveCurrentUI() {
+  saveAdasSettings({
+    lane: ui.chkLane.checked,
+    vehicles: ui.chkVehicles.checked,
+    traffic: ui.chkTraffic.checked,
+    signs: ui.chkSigns.checked,
+    sound: ui.chkSound.checked,
+    voice: ui.chkVoice.checked,
+    dvr: ui.chkDvr.checked,
+    video: ui.chkVideo.checked,
+    gpsLock: ui.chkGpsLock.checked,
+    minSpeed: ui.minSpeedSlider.value,
+    dist: ui.distSlider.value,
+    profile: ui.profileSelect.value,
+    collapsed: ui.collapsibleSettings.classList.contains("collapsed")
+  });
+}
+
+function restoreSavedUI() {
+  const s = loadAdasSettings();
+  if (Object.keys(s).length === 0) return;
+
+  if (typeof s.lane === "boolean") ui.chkLane.checked = s.lane;
+  if (typeof s.vehicles === "boolean") ui.chkVehicles.checked = s.vehicles;
+  if (typeof s.traffic === "boolean") ui.chkTraffic.checked = s.traffic;
+  if (typeof s.signs === "boolean") ui.chkSigns.checked = s.signs;
+  if (typeof s.sound === "boolean") ui.chkSound.checked = s.sound;
+  if (typeof s.voice === "boolean") ui.chkVoice.checked = s.voice;
+  if (typeof s.dvr === "boolean") ui.chkDvr.checked = s.dvr;
+  if (typeof s.video === "boolean") {
+    ui.chkVideo.checked = s.video;
+    ui.cameraWrapper.classList.toggle("video-hidden", !s.video);
+  }
+  if (typeof s.gpsLock === "boolean") ui.chkGpsLock.checked = s.gpsLock;
+
+  if (s.minSpeed !== undefined) {
+    ui.minSpeedSlider.value = s.minSpeed;
+    ui.minSpeedVal.textContent = s.minSpeed;
+  }
+  if (s.dist !== undefined) {
+    ui.distSlider.value = s.dist;
+    ui.distVal.textContent = s.dist;
+  }
+  if (s.profile && PROFILES[s.profile]) {
+    ui.profileSelect.value = s.profile;
+  }
+  if (s.collapsed) {
+    ui.collapsibleSettings.classList.add("collapsed");
+    ui.toggleSettingsBtn.textContent = "🔼 Настройки";
+  }
+}
+
+// Вешаем автосохранение на все элементы управления
+function bindSettingsAutoSave() {
+  const checkboxes = [
+    ui.chkLane, ui.chkVehicles, ui.chkTraffic, ui.chkSigns,
+    ui.chkSound, ui.chkVoice, ui.chkDvr, ui.chkVideo, ui.chkGpsLock
+  ];
+  checkboxes.forEach((el) => {
+    if (el) el.addEventListener("change", saveCurrentUI);
+  });
+
+  ui.minSpeedSlider.addEventListener("input", () => {
+    ui.minSpeedVal.textContent = ui.minSpeedSlider.value;
+    saveCurrentUI();
+  });
+
+  ui.distSlider.addEventListener("input", () => {
+    ui.distVal.textContent = ui.distSlider.value;
+    saveCurrentUI();
+  });
+
+  ui.profileSelect.addEventListener("change", saveCurrentUI);
+
+  ui.toggleSettingsBtn.onclick = () => {
+    const isCollapsed = ui.collapsibleSettings.classList.toggle("collapsed");
+    ui.toggleSettingsBtn.textContent = isCollapsed ? "🔼 Настройки" : "🔽 Свернуть настройки";
+    saveCurrentUI();
+  };
+}
+
+// Запускаем восстановление и автосохранение сразу при загрузке страницы
+restoreSavedUI();
+bindSettingsAutoSave();
+
+
+ui.toggleSettingsBtn.onclick = () => {
+  const isCollapsed = ui.collapsibleSettings.classList.toggle("collapsed");
+  ui.toggleSettingsBtn.textContent = isCollapsed ? "🔼 Настройки" : "🔽 Свернуть настройки";
+};
+
+ui.minSpeedSlider.oninput = (e) => {
+  ui.minSpeedVal.textContent = e.target.value;
 };
 
 const laneDetector = new LaneDetector();
@@ -217,14 +318,35 @@ async function loop() {
     let signLimit = null;
 
     // 1. Контроль полосы и калибровочный прицел
-    const speedAllowsLane = state.currentSpeedKmh === null || state.currentSpeedKmh >= MIN_LANE_SPEED_KMH;
+    // const speedAllowsLane = state.currentSpeedKmh === null || state.currentSpeedKmh >= MIN_LANE_SPEED_KMH;
+
+    // if (!ui.chkLane.checked) {
+    //   ui.laneText.textContent = "Полоса: Выкл";
+    // } else {
+    //   laneDetector.drawCalibrationGrid(ui.ctx, ui.canvas.width, ui.canvas.height);
+    //   if (!speedAllowsLane) {
+    //     ui.laneText.textContent = `Полоса: Ожид. (<${MIN_LANE_SPEED_KMH} км/ч)`;
+    //   } else {
+    //     laneStatus = laneDetector.detect(ui.video, ui.ctx, ui.canvas.width, ui.canvas.height);
+    //     ui.laneText.textContent = laneStatus.departure
+    //       ? "Полоса: ⚠️ УХОД!"
+    //       : laneStatus.detected ? "Полоса: ✅ ОК" : "Полоса: Поиск...";
+    //   }
+    // }
+
+    const minLaneSpeed = parseInt(ui.minSpeedSlider.value, 10);
+    const useGpsLock = ui.chkGpsLock.checked;
+    // Полоса работает, если: 1) привязка к GPS выключена, ИЛИ 2) спутники не пойманы, ИЛИ 3) скорость >= порога
+    const speedAllowsLane = !useGpsLock || state.currentSpeedKmh === null || state.currentSpeedKmh >= minLaneSpeed;
 
     if (!ui.chkLane.checked) {
       ui.laneText.textContent = "Полоса: Выкл";
     } else {
-      laneDetector.drawCalibrationGrid(ui.ctx, ui.canvas.width, ui.canvas.height);
+      if (ui.chkVideo.checked) {
+        laneDetector.drawCalibrationGrid(ui.ctx, ui.canvas.width, ui.canvas.height);
+      }
       if (!speedAllowsLane) {
-        ui.laneText.textContent = `Полоса: Ожид. (<${MIN_LANE_SPEED_KMH} км/ч)`;
+        ui.laneText.textContent = `Полоса: Ожид. (<${minLaneSpeed} км/ч)`;
       } else {
         laneStatus = laneDetector.detect(ui.video, ui.ctx, ui.canvas.width, ui.canvas.height);
         ui.laneText.textContent = laneStatus.departure

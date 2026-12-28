@@ -30,3 +30,19 @@ export const LABELS_RU = {
   "traffic light": "Светофор",
   "stop sign": "Знак СТОП"
 };
+
+export function loadAdasSettings() {
+  try {
+    const raw = localStorage.getItem("rg_settings");
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export function saveAdasSettings(settingsObj) {
+  try {
+    localStorage.setItem("rg_settings", JSON.stringify(settingsObj));
+  } catch (e) {}
+}
+

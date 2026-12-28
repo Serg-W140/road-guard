@@ -258,3 +258,47 @@ select {
   border-width: 10px;
   font-size: 40px; /* Крупный знак ограничения скорости */
 }
+
+/* Шапка панели управления и сворачиваемый блок */
+.controls-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-mini {
+  background: #262c3a;
+  color: #e2e8f0;
+  border: 1px solid #3f4856;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.inline-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.collapsible-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.collapsible-body.collapsed {
+  display: none;
+}
