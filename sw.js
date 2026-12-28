@@ -1,4 +1,4 @@
-const CACHE_NAME = "road-guard-v5";
+const CACHE_NAME = "road-guard-v6";
 
 const ASSETS = [
   "./",

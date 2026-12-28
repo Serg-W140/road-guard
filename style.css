@@ -333,3 +333,7 @@ select {
 .camera-wrapper.video-hidden .speedometer span {
   font-size: 46px;
 }
+
+.hidden {
+  display: none !important;
+}
